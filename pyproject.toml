@@ -1,0 +1,57 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bauhinia-4b"
+version = "0.1.0"
+description = "Bauhinia-4B: Scarcity-Aware ('Fanghenshao') 4B Collaborative Distillation and Multi-Path Self-Enhancing 3D Point-Cloud Reconstruction"
+readme = "README.md"
+requires-python = ">=3.11"
+license = {text = "MIT"}
+authors = [
+    {name = "Bauhinia-4B Research & Engineering Team"}
+]
+keywords = [
+    "point-cloud-reconstruction",
+    "3d-reconstruction",
+    "knowledge-distillation",
+    "speculative-decoding",
+    "signed-distance-field",
+    "scan-to-bim",
+    "blender-gta",
+    "3mf"
+]
+dependencies = [
+    "numpy>=1.26",
+    "scipy>=1.11",
+    "pillow>=10.0",
+]
+
+[project.optional-dependencies]
+cuda = [
+    "torch>=2.5",
+    "open3d>=0.18",
+    "laspy>=2.5",
+    "plyfile>=1.0",
+    "opencv-python>=4.9",
+]
+export = [
+    "trimesh>=4.0",
+    "scikit-image>=0.22",
+    "ezdxf>=1.3",
+    "shapely>=2.0",
+    "reportlab>=4.0",
+]
+dev = [
+    "pytest>=8.0",
+    "nbformat>=5.9",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"

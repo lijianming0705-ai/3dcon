@@ -1,0 +1,43 @@
+{
+  "rotation_rad": 0.27139869868511823,
+  "rotation_deg": 15.55,
+  "raw_center_xy": [
+    0.3565,
+    0.7407
+  ],
+  "uv_shift": [
+    -0.0123,
+    -0.1524
+  ],
+  "z_base_m": -0.9848,
+  "up_axis_detected": "z",
+  "upright_diagnostics": {
+    "swap_yz": false,
+    "pca_eigenvalues": [
+      2.1693,
+      1.8312,
+      1.6238
+    ],
+    "f_z_up": 0.2438,
+    "f_y_up": 0.3377,
+    "floor_z_score": 0.5522,
+    "floor_y_score": 0.702
+  },
+  "bounds_min_m": [
+    -2.1096,
+    -2.3045,
+    -0.0309
+  ],
+  "bounds_max_m": [
+    2.9425,
+    2.8064,
+    4.3046
+  ],
+  "extent_m": [
+    5.0521,
+    5.1109,
+    4.3355
+  ],
+  "span_u_m": 4.1876,
+  "span_v_m": 3.7321
+}

@@ -1,0 +1,99 @@
+# ==============================================================================
+# Bauhinia-4B (3dcon) .gitignore
+# Keeps repo lightweight (< 100 MB pack) while tracking code, notebooks, docs,
+# paper, and small (< 5 MB) showcase/benchmark artifacts.
+# ==============================================================================
+
+# --- Large Point Clouds & Raw Scans (Multi-GB on D:\) ---
+*.las
+*.laz
+*.e57
+*.pts
+*.xyz
+*.pcd
+*.splat
+
+# --- Large Meshes & Blender Backups ---
+*.blend
+*.blend1
+*.blend2
+*.fbx
+*.obj
+*.dae
+*.stl
+
+# --- Model Weights & Checkpoints ---
+*.pt
+*.pth
+*.safetensors
+*.ckpt
+*.bin
+*.onnx
+*.gguf
+*.h5
+
+# --- Local Cache & Temp Directories (D:\Dev\3dcon\.cache) ---
+.cache/
+tmp/
+temp/
+
+# --- Heavy Output Artifacts ---
+outputs/**/dense_*
+outputs/**/*.ply
+outputs/**/*.npz
+outputs/**/*.blend
+outputs/**/*.blend1
+outputs/**/*.stl
+outputs/**/*.glb
+outputs/**/*.ifc
+outputs/**/textures/
+outputs/**/renders_raw/
+outputs/**/bauhinia_bundle.json
+
+# Explicitly allow small (< 5 MB) benchmark reports, metadata, & showcase samples
+!outputs/benchmarks/
+!outputs/benchmarks/*.json
+!outputs/benchmarks/*.csv
+!outputs/benchmarks/*.png
+!outputs/showcase/
+!outputs/showcase/*.png
+!outputs/showcase/*.json
+!outputs/showcase/*.glb
+!outputs/showcase/*.3mf
+
+# --- Python / Jupyter / Testing ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# --- LaTeX Auxiliary Files (keep main.tex, main.md, main.pdf, references.bib) ---
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.toc
+paper/*.bbl
+paper/*.blg
+paper/*.fls
+paper/*.fdb_latexmk
+paper/*.synctex.gz
+
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo

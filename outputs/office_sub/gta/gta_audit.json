@@ -1,0 +1,16 @@
+{
+  "scene": "bauhinia_scene",
+  "visual_objects": 9,
+  "unique_visual_meshes": 2,
+  "shared_mesh_instances": 7,
+  "total_faces": 110484,
+  "quad_faces": 61254,
+  "tri_faces": 49230,
+  "ngon_faces": 0,
+  "non_unit_scale": [],
+  "material_count": 2,
+  "bad_materials": [],
+  "ucx_collision_count": 4,
+  "invalid_ucx": [],
+  "passed": true
+}

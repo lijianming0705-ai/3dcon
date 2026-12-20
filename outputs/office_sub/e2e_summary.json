@@ -1,0 +1,398 @@
+{
+  "input": "D:\\Dev\\python\\manifold_scan2cad\\02_office_sub.las",
+  "input_point_count_header": 1336307,
+  "loaded_points": 111360,
+  "scale_tier": "indoor",
+  "voxel_pitch_m": 0.04,
+  "ingest_time_s": 0.0286,
+  "canonicalize_time_s": 0.3822,
+  "canonical_meta": {
+    "rotation_rad": 0.27139869868511823,
+    "rotation_deg": 15.55,
+    "raw_center_xy": [
+      0.3565,
+      0.7407
+    ],
+    "uv_shift": [
+      -0.0123,
+      -0.1524
+    ],
+    "z_base_m": -0.9848,
+    "up_axis_detected": "z",
+    "upright_diagnostics": {
+      "swap_yz": false,
+      "pca_eigenvalues": [
+        2.1693,
+        1.8312,
+        1.6238
+      ],
+      "f_z_up": 0.2438,
+      "f_y_up": 0.3377,
+      "floor_z_score": 0.5522,
+      "floor_y_score": 0.702
+    },
+    "bounds_min_m": [
+      -2.1096,
+      -2.3045,
+      -0.0309
+    ],
+    "bounds_max_m": [
+      2.9425,
+      2.8064,
+      4.3046
+    ],
+    "extent_m": [
+      5.0521,
+      5.1109,
+      4.3355
+    ],
+    "span_u_m": 4.1876,
+    "span_v_m": 3.7321
+  },
+  "collab": {
+    "model_variant": "bauhinia_4b_spec",
+    "mode": "collab",
+    "wall_time_s": 0.2324,
+    "teacher_ratio": 0.0883,
+    "speedup_vs_teacher": 4.32,
+    "accepted_blocks": 1127,
+    "total_blocks": 1483
+  },
+  "self_enhance": {
+    "best_iter": 0,
+    "best_chamfer_l2": 0.004039,
+    "rolled_back": true,
+    "petal_weights_summary": {
+      "1": 0.12239937484264374,
+      "2": 0.5717839598655701,
+      "3": 0.05979186296463013,
+      "4": 0.24602489173412323
+    },
+    "metrics_trace": [
+      {
+        "iter": 0,
+        "chamfer_l2": 0.004039,
+        "chamfer_l1": 0.040781,
+        "fscore_near": 0.1311,
+        "fscore_far": 0.6794,
+        "normal_consistency": 0.9021,
+        "wall_time_s": 3.358,
+        "teacher_ratio": 0.0883,
+        "num_vertices": 87763,
+        "num_faces": 179848,
+        "open_boundary_edges": 0,
+        "ngon_faces": 0,
+        "voxel_pitch": 0.054
+      },
+      {
+        "iter": 1,
+        "chamfer_l2": 0.00605,
+        "chamfer_l1": 0.050604,
+        "fscore_near": 0.0417,
+        "fscore_far": 0.5069,
+        "normal_consistency": 0.8281,
+        "wall_time_s": 9.879,
+        "teacher_ratio": 0.0883,
+        "num_vertices": 243774,
+        "num_faces": 496346,
+        "open_boundary_edges": 0,
+        "ngon_faces": 0,
+        "voxel_pitch": 0.04
+      }
+    ]
+  },
+  "eval_metrics": {
+    "valid": true,
+    "chamfer_l2": 0.0029415,
+    "chamfer_l1": 0.033818,
+    "chamfer_l1_cm": 3.3818,
+    "mean_gt2mesh_m": 0.030508,
+    "mean_mesh2gt_m": 0.037127,
+    "rmse_m": 0.03835,
+    "normal_consistency": 0.916233,
+    "fscore_near": 0.054555,
+    "fscore_mid": 0.237709,
+    "fscore_far": 0.789542,
+    "fscores": {
+      "f@1cm": {
+        "precision": 0.05625,
+        "recall": 0.05296,
+        "fscore": 0.054555
+      },
+      "f@2cm": {
+        "precision": 0.22349,
+        "recall": 0.25386,
+        "fscore": 0.237709
+      },
+      "f@5cm": {
+        "precision": 0.6919,
+        "recall": 0.91927,
+        "fscore": 0.789542
+      }
+    },
+    "thresholds_m": [
+      0.01,
+      0.02,
+      0.05
+    ],
+    "vertex_count": 87763,
+    "face_count": 179848,
+    "ngon_faces": 0,
+    "open_boundary_edges": 0,
+    "non_manifold_edges": 0,
+    "is_watertight": true
+  },
+  "exports": {
+    "bundle_name": "bauhinia",
+    "mesh_npz": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia_mesh.npz",
+    "ply_path": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia_final.ply",
+    "dxf_path": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia_floorplan.dxf",
+    "ifc_path": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia.ifc",
+    "print_manifest": "D:\\Dev\\3dcon\\outputs\\office_sub\\print_manifest.json",
+    "print_3mf": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia_print.3mf",
+    "vertex_count": 87763,
+    "face_count": 179848,
+    "bounds_min_m": [
+      -2.1663,
+      -1.992,
+      -0.0665
+    ],
+    "bounds_max_m": [
+      2.2744,
+      2.6721,
+      4.3092
+    ],
+    "instances": [],
+    "metrics_trace": [
+      {
+        "iter": 0,
+        "chamfer_l2": 0.004039,
+        "chamfer_l1": 0.040781,
+        "fscore_near": 0.1311,
+        "fscore_far": 0.6794,
+        "normal_consistency": 0.9021,
+        "wall_time_s": 3.358,
+        "teacher_ratio": 0.0883,
+        "num_vertices": 87763,
+        "num_faces": 179848,
+        "open_boundary_edges": 0,
+        "ngon_faces": 0,
+        "voxel_pitch": 0.054
+      },
+      {
+        "iter": 1,
+        "chamfer_l2": 0.00605,
+        "chamfer_l1": 0.050604,
+        "fscore_near": 0.0417,
+        "fscore_far": 0.5069,
+        "normal_consistency": 0.8281,
+        "wall_time_s": 9.879,
+        "teacher_ratio": 0.0883,
+        "num_vertices": 243774,
+        "num_faces": 496346,
+        "open_boundary_edges": 0,
+        "ngon_faces": 0,
+        "voxel_pitch": 0.04
+      }
+    ],
+    "metadata": {
+      "dataset": "02_office_sub.las",
+      "scale_tier": "indoor",
+      "voxel_pitch": 0.04,
+      "model_variant": "bauhinia_4b_spec",
+      "mode": "collab",
+      "canonical": {
+        "rotation_rad": 0.27139869868511823,
+        "rotation_deg": 15.55,
+        "raw_center_xy": [
+          0.3565,
+          0.7407
+        ],
+        "uv_shift": [
+          -0.0123,
+          -0.1524
+        ],
+        "z_base_m": -0.9848,
+        "up_axis_detected": "z",
+        "upright_diagnostics": {
+          "swap_yz": false,
+          "pca_eigenvalues": [
+            2.1693,
+            1.8312,
+            1.6238
+          ],
+          "f_z_up": 0.2438,
+          "f_y_up": 0.3377,
+          "floor_z_score": 0.5522,
+          "floor_y_score": 0.702
+        },
+        "bounds_min_m": [
+          -2.1096,
+          -2.3045,
+          -0.0309
+        ],
+        "bounds_max_m": [
+          2.9425,
+          2.8064,
+          4.3046
+        ],
+        "extent_m": [
+          5.0521,
+          5.1109,
+          4.3355
+        ],
+        "span_u_m": 4.1876,
+        "span_v_m": 3.7321
+      }
+    },
+    "three_mf_report": {
+      "output": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia_print.3mf",
+      "assembly_size_mm": [
+        177.38,
+        186.0,
+        172.67
+      ],
+      "z_min_mm": 0.0,
+      "z_max_mm": 172.6731,
+      "color_count": 2,
+      "parts": [
+        {
+          "name": "BasePlate",
+          "material": "PLA Matte Charcoal",
+          "color": "#2E3440",
+          "vertices": 8,
+          "faces": 12,
+          "open_boundary_edges": 0,
+          "volume_mm3": 131970.32,
+          "bounds_mm": [
+            [
+              -88.69,
+              -93.0,
+              0.0
+            ],
+            [
+              88.69,
+              93.0,
+              4.0
+            ]
+          ]
+        },
+        {
+          "name": "MainStructure",
+          "material": "PLA Matte Ivory",
+          "color": "#ECEFF4",
+          "vertices": 35148,
+          "faces": 70448,
+          "open_boundary_edges": 0,
+          "volume_mm3": 795522.46,
+          "bounds_mm": [
+            [
+              -85.69,
+              -90.0,
+              3.8
+            ],
+            [
+              85.69,
+              90.0,
+              172.673
+            ]
+          ]
+        }
+      ]
+    },
+    "bundle_json": "D:\\Dev\\3dcon\\outputs\\office_sub\\bauhinia_bundle.json"
+  },
+  "orthos": {
+    "ortho_top_rgb": "D:\\Dev\\3dcon\\outputs\\office_sub\\orthos\\ortho_top_rgb.png",
+    "ortho_top_height": "D:\\Dev\\3dcon\\outputs\\office_sub\\orthos\\ortho_top_height.png",
+    "elev_front": "D:\\Dev\\3dcon\\outputs\\office_sub\\orthos\\clean_elev_front.png",
+    "elev_rear": "D:\\Dev\\3dcon\\outputs\\office_sub\\orthos\\clean_elev_rear.png",
+    "elev_west": "D:\\Dev\\3dcon\\outputs\\office_sub\\orthos\\clean_elev_west.png",
+    "elev_east": "D:\\Dev\\3dcon\\outputs\\office_sub\\orthos\\clean_elev_east.png"
+  },
+  "gta_pipeline_report": {
+    "gta_audit": {
+      "scene": "bauhinia_scene",
+      "visual_objects": 9,
+      "unique_visual_meshes": 2,
+      "shared_mesh_instances": 7,
+      "total_faces": 110484,
+      "quad_faces": 61254,
+      "tri_faces": 49230,
+      "ngon_faces": 0,
+      "non_unit_scale": [],
+      "material_count": 2,
+      "bad_materials": [],
+      "ucx_collision_count": 4,
+      "invalid_ucx": [],
+      "passed": true
+    },
+    "bake_device": "OPTIX",
+    "scene_blend": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\scene.blend",
+    "scene_glb": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\scene_gta.glb",
+    "render_hero": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\render_hero.png",
+    "textures": {
+      "albedo": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\textures\\Bauhinia_Albedo_2K.png",
+      "normal": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\textures\\Bauhinia_Normal_2K.png",
+      "ao": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\textures\\Bauhinia_AO_2K.png"
+    },
+    "print_multicolor_3mf": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\print_multicolor.3mf",
+    "three_mf_report": {
+      "output": "D:\\Dev\\3dcon\\outputs\\office_sub\\gta\\print_multicolor.3mf",
+      "assembly_size_mm": [
+        181.48,
+        186.0,
+        177.2
+      ],
+      "z_min_mm": 0.0,
+      "z_max_mm": 177.2041,
+      "color_count": 2,
+      "parts": [
+        {
+          "name": "BasePlate",
+          "material": "PLA Matte Charcoal",
+          "color": "#2E3440",
+          "vertices": 8,
+          "faces": 12,
+          "open_boundary_edges": 0,
+          "volume_mm3": 135018.76,
+          "bounds_mm": [
+            [
+              -90.738,
+              -93.0,
+              0.0
+            ],
+            [
+              90.738,
+              93.0,
+              4.0
+            ]
+          ]
+        },
+        {
+          "name": "StructureBody",
+          "material": "PLA Matte Ivory",
+          "color": "#ECEFF4",
+          "vertices": 52150,
+          "faces": 104656,
+          "open_boundary_edges": 0,
+          "volume_mm3": 501173.57,
+          "bounds_mm": [
+            [
+              -87.989,
+              -89.626,
+              4.0
+            ],
+            [
+              88.41,
+              88.629,
+              177.204
+            ]
+          ]
+        }
+      ]
+    }
+  },
+  "peak_rss_gb": 1.982,
+  "total_wall_time_s": 43.955
+}

@@ -1,0 +1,22 @@
+{
+  "jobs": [
+    {
+      "assembly_name": "Bauhinia4B_GTA_Print",
+      "out_3mf": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\print_multicolor.3mf",
+      "parts": [
+        {
+          "name": "BasePlate",
+          "material_name": "PLA Matte Charcoal",
+          "color": "#2E3440",
+          "npz": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\print_parts\\base_slab.npz"
+        },
+        {
+          "name": "StructureBody",
+          "material_name": "PLA Matte Ivory",
+          "color": "#ECEFF4",
+          "npz": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\print_parts\\upper_body.npz"
+        }
+      ]
+    }
+  ]
+}

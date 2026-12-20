@@ -1,0 +1,13 @@
+dataset,variant,teacher_wall_time_s,collab_wall_time_s,measured_speedup,teacher_ratio,accepted_blocks,total_blocks,sdf_mae_vs_teacher,normal_cosine_vs_teacher
+office_sub,bauhinia_4b_spec,0.7174,0.1726,4.157,0.0791,1160,1486,0.02491,0.9048
+office_sub,bauhinia_compact_120m,0.7073,0.1449,4.88,0.0524,1218,1486,0.02455,0.8988
+office_full,bauhinia_4b_spec,0.6311,0.1475,4.279,0.0446,1171,1449,0.0279,0.8958
+office_full,bauhinia_compact_120m,0.635,0.1294,4.908,0.0376,1194,1449,0.02773,0.8918
+scan_test,bauhinia_4b_spec,0.6373,0.2289,2.785,0.2321,1349,2087,0.02072,0.9463
+scan_test,bauhinia_compact_120m,0.6307,0.186,3.392,0.184,1472,2087,0.01978,0.9349
+site_opt,bauhinia_4b_spec,0.551,0.3114,1.769,0.6929,1232,4096,0.03853,0.9489
+site_opt,bauhinia_compact_120m,0.5078,0.2987,1.7,0.824,697,4096,0.03042,0.9618
+mfs_garage,bauhinia_4b_spec,0.5488,0.2512,2.184,0.4525,2229,4096,0.20885,0.77
+mfs_garage,bauhinia_compact_120m,0.522,0.1843,2.832,0.4073,2427,4096,0.21662,0.7519
+mega_las,bauhinia_4b_spec,0.6179,0.1668,3.704,0.0902,3654,4096,0.21996,0.8471
+mega_las,bauhinia_compact_120m,0.6217,0.1177,5.284,0.0608,3784,4096,0.22194,0.8376

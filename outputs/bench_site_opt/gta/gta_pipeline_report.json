@@ -1,0 +1,83 @@
+{
+  "gta_audit": {
+    "scene": "bauhinia_scene",
+    "visual_objects": 9,
+    "unique_visual_meshes": 2,
+    "shared_mesh_instances": 7,
+    "total_faces": 100988,
+    "quad_faces": 35862,
+    "tri_faces": 65126,
+    "ngon_faces": 0,
+    "non_unit_scale": [],
+    "material_count": 2,
+    "bad_materials": [],
+    "ucx_collision_count": 4,
+    "invalid_ucx": [],
+    "passed": true
+  },
+  "bake_device": "OPTIX",
+  "scene_blend": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\scene.blend",
+  "scene_glb": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\scene_gta.glb",
+  "render_hero": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\render_hero.png",
+  "textures": {
+    "albedo": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\textures\\Bauhinia_Albedo_2K.png",
+    "normal": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\textures\\Bauhinia_Normal_2K.png",
+    "ao": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\textures\\Bauhinia_AO_2K.png"
+  },
+  "print_multicolor_3mf": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\print_multicolor.3mf",
+  "three_mf_report": {
+    "output": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\gta\\print_multicolor.3mf",
+    "assembly_size_mm": [
+      186.0,
+      110.11,
+      44.28
+    ],
+    "z_min_mm": 0.0,
+    "z_max_mm": 44.2822,
+    "color_count": 2,
+    "parts": [
+      {
+        "name": "BasePlate",
+        "material": "PLA Matte Charcoal",
+        "color": "#2E3440",
+        "vertices": 8,
+        "faces": 12,
+        "open_boundary_edges": 0,
+        "volume_mm3": 81925.2,
+        "bounds_mm": [
+          [
+            -93.0,
+            -55.057,
+            0.0
+          ],
+          [
+            93.0,
+            55.057,
+            4.0
+          ]
+        ]
+      },
+      {
+        "name": "StructureBody",
+        "material": "PLA Matte Ivory",
+        "color": "#ECEFF4",
+        "vertices": 7908,
+        "faces": 15872,
+        "open_boundary_edges": 0,
+        "volume_mm3": 65209.59,
+        "bounds_mm": [
+          [
+            -83.432,
+            -52.023,
+            4.0
+          ],
+          [
+            86.461,
+            52.041,
+            44.282
+          ]
+        ]
+      }
+    ]
+  }
+}

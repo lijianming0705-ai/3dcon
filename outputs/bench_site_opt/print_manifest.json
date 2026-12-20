@@ -1,0 +1,22 @@
+{
+  "jobs": [
+    {
+      "assembly_name": "bauhinia",
+      "out_3mf": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\bauhinia_print.3mf",
+      "parts": [
+        {
+          "name": "BasePlate",
+          "material_name": "PLA Matte Charcoal",
+          "color": "#2E3440",
+          "npz": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\print_parts\\base_plate.npz"
+        },
+        {
+          "name": "MainStructure",
+          "material_name": "PLA Matte Ivory",
+          "color": "#ECEFF4",
+          "npz": "D:\\Dev\\3dcon\\outputs\\bench_site_opt\\print_parts\\main_structure.npz"
+        }
+      ]
+    }
+  ]
+}
