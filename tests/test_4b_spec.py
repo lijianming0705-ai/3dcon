@@ -339,6 +339,87 @@ class TestBauhinia4BSpec(unittest.TestCase):
         self.assertLess(float(res.teacher_ratio), 1.0)
         self.assertTrue(np.isfinite(res.sdf).all())
 
+    def test_portable_cpu_init_cross_device_determinism_and_checkpoint_roundtrip(self) -> None:
+        import tempfile
+        import torch
+        from src.distill_4b import BauhiniaStudentNet, ModelConfig
+
+        cfg = ModelConfig(
+            name="unit_test_portable_cpu_init",
+            embed_dim=64,
+            depth=2,
+            heads=4,
+            mlp_ratio=4.0,
+            early_exit_layer=1,
+            mid_exit_layer=2,
+            lora_rank=8,
+            grad_checkpointing=False,
+            portable_cpu_init=True,
+            seed=123,
+        )
+        m_cpu = BauhiniaStudentNet.from_config(cfg, quantize_4bit=True, device="cpu", dtype=torch.float32)
+        m_cpu.eval()
+
+        target_dev = "cuda" if torch.cuda.is_available() else "cpu"
+        target_dtype = torch.bfloat16 if target_dev == "cuda" else torch.float32
+        m_other = BauhiniaStudentNet.from_config(cfg, quantize_4bit=True, device=target_dev, dtype=target_dtype)
+        m_other.eval()
+
+        cpu_sd = m_cpu.state_dict()
+        other_sd = m_other.state_dict()
+        qkeys = [k for k in cpu_sd if k.endswith(".qweight")]
+        self.assertGreater(len(qkeys), 0)
+        for k in qkeys:
+            self.assertTrue(
+                torch.equal(cpu_sd[k], other_sd[k].cpu()),
+                f"qweight mismatch across CPU and {target_dev} for {k}",
+            )
+        for k in [k for k in cpu_sd if k.endswith(".scales")]:
+            self.assertTrue(
+                torch.allclose(cpu_sd[k].float(), other_sd[k].cpu().float(), atol=5e-3, rtol=2e-2),
+                f"scales mismatch across CPU and {target_dev} for {k}",
+            )
+
+        with tempfile.TemporaryDirectory() as td:
+            ckpt = Path(td) / "portable_lora.pt"
+            # Populate non-zero LoRA_B weights in FP16 to verify real adapter roundtrip parity
+            m_fp16 = BauhiniaStudentNet.from_config(cfg, quantize_4bit=True, device="cpu", dtype=torch.float16)
+            with torch.no_grad():
+                for mod in m_fp16.modules():
+                    if hasattr(mod, "lora_B") and mod.lora_B is not None:
+                        mod.lora_B.fill_(0.05)
+            m_fp16.eval()
+            torch.manual_seed(7)
+            x_cpu = torch.randn(1, 8, cfg.in_channels, dtype=torch.float16)
+            c_cpu = torch.zeros(1, 8, 3, dtype=torch.float16)
+            with torch.no_grad():
+                ref_out = m_fp16(x_cpu, coords=c_cpu, tau=0.15)
+            m_fp16.save_lora_checkpoint(ckpt, extra_meta={"source": "unit_test_colab_fp16"})
+
+            reloaded, meta = BauhiniaStudentNet.load_lora_checkpoint(
+                ckpt, quantize_4bit=True, device=target_dev, dtype=target_dtype
+            )
+            self.assertEqual(meta.get("source"), "unit_test_colab_fp16")
+            self.assertTrue(reloaded.cfg.portable_cpu_init)
+            reloaded.eval()
+            with torch.no_grad():
+                out = reloaded(x_cpu.to(target_dev, dtype=target_dtype), coords=c_cpu.to(target_dev, dtype=target_dtype), tau=0.15)
+            self.assertTrue(torch.isfinite(out["sdf"]).all())
+            self.assertTrue(
+                torch.allclose(out["sdf"].cpu().float(), ref_out["sdf"].float(), atol=1.5e-2, rtol=5e-2),
+                "Reloaded FP16->target_dtype portable checkpoint diverged from pre-save forward output",
+            )
+
+            # Verify max_blocks caching and idempotent repeated prepare_fast_inference calls
+            n1 = reloaded.prepare_fast_inference(max_blocks=1)
+            self.assertEqual(n1, 1)
+            self.assertTrue(reloaded._fast_inference_prepared)
+            n2 = reloaded.prepare_fast_inference(max_blocks=1)
+            self.assertEqual(n2, 1)
+            self.assertTrue(reloaded._fast_inference_prepared)
+            reloaded.release_fast_inference()
+            self.assertFalse(reloaded._fast_inference_prepared)
+
 
 if __name__ == "__main__":
     unittest.main()

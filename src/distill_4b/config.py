@@ -62,6 +62,7 @@ class ModelConfig:
     tau_early: float = 0.58
     normal_div_thresh: float = 1.0
     grad_checkpointing: bool = True
+    portable_cpu_init: bool = False
     seed: int = 42
 
     @classmethod

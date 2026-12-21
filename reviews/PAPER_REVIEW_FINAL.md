@@ -41,8 +41,23 @@
 
 ---
 
-## 4. Final Verdict
+## 4. Live Google Colab Cloud GPU (`google-colab-cli 0.8.1`) & Cross-Platform Transfer Audit (`2026-12-21`)
 
-**Recommendation: `ACCEPT`**
+An independent post-Colab re-review (`code-reviewer`, 2 rounds: Round 1 `MINOR_REVISION` -> Round 2 **`APPROVE` / `ACCEPT`**) audited the live Google Colab **NVIDIA L4** (`22.03 GB` VRAM, PyTorch `2.14.1+cu130`, `bfloat16`) cloud distillation run, executed notebook (`notebooks/colab_distill_4b_collaborator.ipynb`, 6/6 cells, 0 errors), portable INT4+LoRA checkpoint transfer (`portable_cpu_init=True`, `54.02 MB`), cross-platform local RTX 5090 D v2 collaborative 5-petal reconstruction + Blender 5.3.1 GTA audit, and recompiled `paper/main.pdf` (`SimHei` embedded TrueType CJK font, 30/30 intact BibTeX refs, 0 stray braces).
 
-All Round 1 findings (`W1`–`W5`) remain fully resolved, and the final `2026-12-20T02:18:54Z` manuscript (`main.tex`, `main.md`, `main.pdf`), figures (`fig1`–`fig4`), and `outputs/benchmarks/benchmark_results.json` pass every automated and independent peer-review integrity gate with zero discrepancies.
+| Criterion | Post-Colab Round 1 | Post-Colab Round 2 (Final) | Assessment |
+|---|---:|---:|---|
+| **Technical Novelty** | 3.7 / 5 | **3.8 / 5** | End-to-end cloud-to-local INT4+LoRA 4B distillation (`portable_cpu_init=True` CPU-side `pack_from_float`), speculative early-exit draft-verify, and 5-petal GTA/3MF delivery. |
+| **Empirical Rigor** | 3.6 / 5 | **4.2 / 5** | Live Colab L4 (`3.036x` `office_sub`, `1.945x` `scan_test` on `50k` pts) + local transfer (`3.327x` `office_sub`, `2.739x` `scan_test`, `1.717x` `site_opt` on `100k` pts; `98.92%–109.33%` `t=0` F-retention; `-18.61%` / `-18.69%` `enh3` gains; Blender GTA `passed=True`, `223,672` faces, `0` N-gons, `113,786`-face `.3mf` at `Z_min=0.0 mm`); `36/36` `unittest` + `23` `pytest` OK. |
+| **Honesty & Transparency** | 3.5 / 5 | **4.6 / 5** | 100% JSON parity across `1,856` values (`PAPER_VERIFY_GATE1.json` `PASSED`, `0` errors / `0` warnings, `5/5` tables), full 300-step loss/MAE & `step 299 % 16 = 11` (`tau=2.70 m`) pool disclosure, `50k` vs `100k` Table 9 protocol disclosure, 3-scene scope disclosure, and notebook Cell 0 vs Cell 6 (`0.56x`) alignment. |
+| **Math / Code Alignment** | 3.6 / 5 | **4.5 / 5** | Idempotent dual-OOM-safe `prepare_fast_inference` (`GlobalMemoryStatusEx` Windows commit guard), T4 FP16 AMP/`GradScaler` support, `cfg` sync, Tar Slip `filter="data"`, and `torch.load(..., weights_only=True)` verified. |
+| **Presentation** | 2.8 / 5 | **4.4 / 5** | Strictly sequential §6.1–§6.5 & Tables 5–9 across `main.tex`, `main.md`, and `main.pdf`; visible `SimHei` CJK glyphs; 30/30 complete BibTeX references; zero stray braces or mid-number wraps. |
+
+---
+
+## 5. Final Verdict
+
+**Code Review Verdict: `APPROVE`**  
+**Academic Paper Recommendation: `ACCEPT`**
+
+All Round 1 and post-Colab review findings are fully resolved, and the final manuscript (`main.tex`, `main.md`, `main.pdf`), executed Google Colab notebook (`notebooks/colab_distill_4b_collaborator.ipynb`), figures (`fig1`–`fig4`), and benchmark JSONs (`outputs/benchmarks/benchmark_results.json`, `outputs/benchmarks/colab_cloud_distill.json`) pass every automated (`verify_paper_numbers.py` `PASSED`, `36/36` `unittest`, `23` `pytest`) and independent peer-review gate with zero discrepancies.

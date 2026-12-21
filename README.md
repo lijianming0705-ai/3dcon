@@ -26,6 +26,9 @@ D:\Dev\3dcon\
 │   └── colab_distill_4b_collaborator.ipynb   # Standalone Google Colab T4/L4/A100 4B distillation notebook
 ├── scripts/
 │   ├── run_benchmarks.py              # Full multi-dataset, multi-baseline & ablation runner
+│   ├── run_colab_cloud_distill.py     # Headless google-colab-cli 4B cloud GPU distillation orchestrator
+│   ├── eval_colab_collaborator.py     # Cross-platform Colab-checkpoint collaborative + 5-petal GTA evaluator
+│   ├── compile_paper_pdf.py           # Reproducible ReportLab academic PDF compiler
 │   ├── run_end_to_end.py              # Single-scan end-to-end reconstruction & export
 │   └── verify_paper_numbers.py        # Strict automated checker linking paper/main.tex & main.md to outputs/benchmarks/*.json
 ├── tests/                             # Unit & contract tests (CCR-01 .. CCR-10, 4B param assertions)
@@ -68,16 +71,28 @@ $env:HF_HOME="D:\Dev\3dcon\.cache\hf"
 
 ---
 
-## Google Colab Usage (`notebooks/colab_distill_4b_collaborator.ipynb`)
+## Google Colab CLI & Cloud GPU Distillation (`google-colab-cli 0.8.1`)
 
-For cloud execution without local `D:\` dependencies:
-1. Upload or open `notebooks/colab_distill_4b_collaborator.ipynb` in Google Colab.
-2. Select a **T4 (`15 GB`), L4 (`24 GB`), or A100 (`40+ GB`)** GPU runtime.
-3. Run all cells sequentially:
-   - Installs lightweight dependencies (`laspy`, `plyfile`, `scipy`, `trimesh`).
-   - Generates built-in synthetic parametric architectural/botanical point clouds (or mounts optional Google Drive `.las`/`.ply` samples).
-   - Instantiates `bauhinia_4b_spec` (`~3.88B` parameters in packed 4-bit weights + `bfloat16`/FP16 LoRA adapters + gradient checkpointing) and executes collaborative distillation + speculative draft-verify benchmarking.
-   - Exports portable LoRA + head checkpoints (`< 100 MB`) and benchmark JSON metrics.
+`notebooks/colab_distill_4b_collaborator.ipynb` has been executed live end-to-end (6/6 cells, 0 errors, embedded loss/MAE curves) on a cloud **Google Colab NVIDIA L4 (`22.03 GB` VRAM, PyTorch `2.14.1+cu130`, `bfloat16`)** runtime via `google-colab-cli 0.8.1`, alongside a `300`-step multi-regime real-scan distillation run (`scripts/run_colab_cloud_distill.py`, `portable_cpu_init=True`, `3,416.55 MB` peak VRAM, `54.02 MB` portable LoRA checkpoint).
+
+```powershell
+# 1. Install google-colab-cli onto D:\ cache & provision an L4/A100/T4 GPU runtime
+uv tool install google-colab-cli
+colab new -s bauhinia4b --gpu L4
+
+# 2. Execute standalone notebook live on Colab GPU
+colab exec -s bauhinia4b -f D:\Dev\3dcon\notebooks\colab_distill_4b_collaborator.ipynb --timeout 0
+
+# 3. Run 300-step real-scan portable 4B distillation on Colab GPU & download LoRA checkpoint
+C:\Users\admin\.conda\envs\3dgs_py312\python.exe D:\Dev\3dcon\scripts\run_colab_cloud_distill.py --session bauhinia4b --steps 300
+colab stop -s bauhinia4b
+
+# 4. Run cross-platform local collaborative 5-petal reconstruction + Blender 5.3.1 GTA audit
+C:\Users\admin\.conda\envs\3dgs_py312\python.exe D:\Dev\3dcon\scripts\eval_colab_collaborator.py
+```
+
+- **Live Colab NVIDIA L4 Results (`outputs/benchmarks/colab_cloud_distill.json`)**: `300`-step multi-regime distillation (`16` pools, `418.25 s`, `3,416.55 MB` peak VRAM, loss `14.6553 -> 4.7443`, `sdf_mae_norm` `0.2943 -> 0.1367` with step `299 % 16 = 11` landing on macro `site_opt` `tau = 2.70 m`) yields cloud speculative speedups of **`3.036x`** on `office_sub` (`50k` pts, `pitch=0.05 m`, `teacher_ratio = 0.1457`, `666/1012` accepted blocks, `normal_cos = 0.9099`) and **`1.945x`** on `scan_test` (`50k` pts, `pitch=0.12 m`).
+- **Cross-Platform Local Transfer (`colab_bauhinia_4b_lora.pt`, deterministic CPU-seeded portable INT4 -> RTX 5090 D v2 + Blender 5.3.1, `100k` canonicalized pts)**: **`3.327x`** speedup on `office_sub` (`pitch=0.04 m`, `98.92%` `t=0` F-retention, `-18.61%` `enh3` `CD-L2` gain), **`2.739x`** on `scan_test` (`pitch=0.04 m`, `109.33%` `t=0` F-retention, `-18.69%` `enh3` gain), **`1.717x`** on `site_opt` (`pitch=0.12 m`, `100.15%` F-retention), strictly `0` open edges / `0` N-gons, and Blender 5.3.1 GTA `passed = True` (`223,672` visual faces, `9/2/7` `Alt+D`, `4` `UCX_*`, `113,786`-face watertight `.3mf` at `z_min_mm = 0.0`, peak RSS `2.7227 GB`).
 
 ---
 

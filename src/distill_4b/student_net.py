@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+import os
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple
 
@@ -12,6 +13,37 @@ import torch.nn.functional as F
 from torch.utils.checkpoint import checkpoint as grad_checkpoint
 
 from .config import ModelConfig
+
+
+def _windows_avail_commit_bytes() -> Optional[int]:
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("sullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        stat = MEMORYSTATUSEX()
+        stat.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        fn = ctypes.windll.kernel32.GlobalMemoryStatusEx
+        fn.argtypes = [ctypes.POINTER(MEMORYSTATUSEX)]
+        fn.restype = ctypes.c_int
+        if fn(ctypes.byref(stat)):
+            return int(stat.ullAvailPageFile)
+    except Exception:
+        pass
+    return None
 
 
 class Int4QuantizedLinearWithLoRA(nn.Module):
@@ -119,6 +151,7 @@ class Int4QuantizedLinearWithLoRA(nn.Module):
         dtype: torch.dtype = torch.bfloat16,
         seed: Optional[int] = None,
         init_scale: float = 1.0,
+        portable_cpu_init: bool = False,
     ) -> "Int4QuantizedLinearWithLoRA":
         target_dev = torch.device(device) if device is not None else linear.weight.device
         if target_dev.type == "meta":
@@ -134,19 +167,21 @@ class Int4QuantizedLinearWithLoRA(nn.Module):
             dtype=dtype,
         )
         if linear.weight.device.type == "meta":
-            gen = torch.Generator(device=target_dev)
+            rng_dev = torch.device("cpu") if portable_cpu_init else target_dev
+            gen = torch.Generator(device=rng_dev)
             gen.manual_seed(42 if seed is None else int(seed))
             std = float(init_scale) / math.sqrt(linear.in_features)
             tmp_w = (
                 torch.randn(
                     (linear.out_features, linear.in_features),
                     generator=gen,
-                    device=target_dev,
-                    dtype=dtype,
+                    device=rng_dev,
+                    dtype=torch.float32 if portable_cpu_init else dtype,
                 )
                 * std
             )
-            tmp_b = torch.zeros(linear.out_features, device=target_dev, dtype=dtype) if linear.bias is not None else None
+            tmp_b = torch.zeros(linear.out_features, device=rng_dev, dtype=dtype) if linear.bias is not None else None
+            # Pack directly from CPU float32 when portable_cpu_init=True before transferring buffers to target_dev
             mod.pack_from_float(tmp_w, tmp_b)
             del tmp_w
         else:
@@ -395,6 +430,7 @@ class BauhiniaStudentNet(nn.Module):
         """Convert backbone transformer linears to packed INT4 + trainable BF16 LoRA,
         and materialize stem/norm/heads in BF16 on `device`."""
         target_dev = torch.device(device)
+        portable_cpu_init = bool(getattr(self.cfg, "portable_cpu_init", False))
         layer_idx = 0
 
         # Materialize non-backbone modules first
@@ -417,7 +453,9 @@ class BauhiniaStudentNet(nn.Module):
         ):
             mod = getattr(self, mod_name)
             if any(p.device.type == "meta" for p in mod.parameters()):
-                new_mod = self._materialize_small_module(mod, target_dev, dtype, seed=self.cfg.seed + layer_idx)
+                new_mod = self._materialize_small_module(
+                    mod, target_dev, dtype, seed=self.cfg.seed + layer_idx, portable_cpu_init=portable_cpu_init
+                )
                 setattr(self, mod_name, new_mod)
                 layer_idx += 1
             else:
@@ -428,7 +466,13 @@ class BauhiniaStudentNet(nn.Module):
             for norm_attr in ("norm1", "norm2"):
                 norm = getattr(blk, norm_attr)
                 if any(p.device.type == "meta" for p in norm.parameters()):
-                    setattr(blk, norm_attr, self._materialize_small_module(norm, target_dev, dtype, self.cfg.seed + layer_idx))
+                    setattr(
+                        blk,
+                        norm_attr,
+                        self._materialize_small_module(
+                            norm, target_dev, dtype, self.cfg.seed + layer_idx, portable_cpu_init=portable_cpu_init
+                        ),
+                    )
                 else:
                     norm.to(device=target_dev, dtype=dtype)
                 layer_idx += 1
@@ -451,6 +495,7 @@ class BauhiniaStudentNet(nn.Module):
                         dtype=dtype,
                         seed=self.cfg.seed + layer_idx,
                         init_scale=i_scale,
+                        portable_cpu_init=portable_cpu_init,
                     )
                     setattr(parent, attr, q_lin)
                     del lin
@@ -462,16 +507,20 @@ class BauhiniaStudentNet(nn.Module):
 
     @staticmethod
     def _materialize_small_module(
-        mod: nn.Module, device: torch.device, dtype: torch.dtype, seed: int
+        mod: nn.Module,
+        device: torch.device,
+        dtype: torch.dtype,
+        seed: int,
+        portable_cpu_init: bool = False,
     ) -> nn.Module:
-        gen = torch.Generator(device=device)
+        rng_dev = torch.device("cpu") if portable_cpu_init else device
+        gen = torch.Generator(device=rng_dev)
         gen.manual_seed(seed)
         if isinstance(mod, nn.Linear):
             new_m = nn.Linear(mod.in_features, mod.out_features, bias=(mod.bias is not None), device=device, dtype=dtype)
             std = 1.0 / math.sqrt(mod.in_features)
-            new_m.weight.copy_(
-                torch.randn(new_m.weight.shape, generator=gen, device=device, dtype=torch.float32).to(dtype) * std
-            )
+            w_init = torch.randn(new_m.weight.shape, generator=gen, device=rng_dev, dtype=torch.float32) * std
+            new_m.weight.copy_(w_init.to(device=device, dtype=dtype))
             if new_m.bias is not None:
                 new_m.bias.zero_()
             return new_m
@@ -537,36 +586,62 @@ class BauhiniaStudentNet(nn.Module):
 
     @torch.no_grad()
     def prepare_fast_inference(self, max_blocks: Optional[int] = None) -> int:
-        """Cache merged BF16 weights on quantized blocks within available GPU VRAM."""
+        """Idempotently cache merged weights on quantized blocks within available GPU/host commit."""
         if not self._is_quantized_int4:
             self._fast_inference_prepared = True
             return len(self.blocks)
         dev = next(self.parameters()).device
         dtype = self.feat_proj.weight.dtype
         elem_bytes = 2 if dtype in (torch.float16, torch.bfloat16) else 4
-        # Per transformer block: 12 * d^2 weights
-        bytes_per_block = 12 * (self.cfg.embed_dim ** 2) * elem_bytes
         cached_blocks = 0
         for idx, blk in enumerate(self.blocks):
             if max_blocks is not None and idx >= max_blocks:
                 break
+            q_mods = [m for m in blk.modules() if isinstance(m, Int4QuantizedLinearWithLoRA)]
+            if q_mods and all(m._cached_weight is not None for m in q_mods):
+                cached_blocks += 1
+                continue
+            bytes_per_block = sum(m.logical_weight_numel * elem_bytes for m in q_mods)
             if dev.type == "cuda":
                 free_b, _ = torch.cuda.mem_get_info(dev)
-                if free_b < bytes_per_block + 1_200_000_000:
+                if free_b < bytes_per_block + 2_500_000_000:
                     break
-            for m in blk.modules():
-                if isinstance(m, Int4QuantizedLinearWithLoRA):
-                    m.prepare_fast_inference(dtype=dtype)
+            avail_commit = _windows_avail_commit_bytes()
+            if avail_commit is not None and avail_commit < bytes_per_block + 4_500_000_000:
+                break
+            newly_cached: list[Int4QuantizedLinearWithLoRA] = []
+            try:
+                for m in q_mods:
+                    if m._cached_weight is None:
+                        m.prepare_fast_inference(dtype=dtype)
+                        newly_cached.append(m)
+            except RuntimeError as exc:
+                msg = str(exc).lower()
+                if "out of memory" not in msg and "not enough memory" not in msg:
+                    raise
+                for m in newly_cached:
+                    m.release_fast_inference()
+                if dev.type == "cuda":
+                    torch.cuda.empty_cache()
+                break
             cached_blocks += 1
-        self._fast_inference_prepared = cached_blocks > 0
+        any_cached = any(
+            m._cached_weight is not None
+            for m in self.modules()
+            if isinstance(m, Int4QuantizedLinearWithLoRA)
+        )
+        self._fast_inference_prepared = any_cached
         # Warm up CUDA cublasLt / SDPA kernels once so first benchmark call has zero cold-start jitter
         if dev.type == "cuda" and self._fast_inference_prepared:
             was_training = self.training
             self.eval()
             dummy_f = torch.zeros((1, 256, self.cfg.in_channels), device=dev, dtype=dtype)
             dummy_c = torch.zeros((1, 256, 3), device=dev, dtype=dtype)
-            with torch.amp.autocast("cuda", dtype=dtype):
-                _ = self.forward_early_exit(dummy_f, dummy_c, tau=0.12, tau_early=1.0)
+            warm_gate = 0.0 if cached_blocks <= self.early_exit_layer else 1.0
+            use_amp = dtype in (torch.float16, torch.bfloat16)
+            with torch.amp.autocast("cuda", dtype=dtype, enabled=use_amp):
+                _ = self.forward_early_exit(dummy_f, dummy_c, tau=0.12, tau_early=warm_gate)
+            torch.cuda.empty_cache()
             if was_training:
                 self.train()
         return cached_blocks
@@ -768,7 +843,7 @@ class BauhiniaStudentNet(nn.Module):
         device: str | torch.device = "cuda",
         dtype: torch.dtype = torch.bfloat16,
     ) -> Tuple["BauhiniaStudentNet", Dict[str, Any]]:
-        payload = torch.load(Path(path), map_location="cpu", weights_only=False)
+        payload = torch.load(Path(path), map_location="cpu", weights_only=True)
         cfg = ModelConfig.from_dict(payload["config"])
         model = cls.from_config(cfg, quantize_4bit=quantize_4bit, device=device, dtype=dtype)
         missing, unexpected = model.load_state_dict(payload["state_dict"], strict=False)

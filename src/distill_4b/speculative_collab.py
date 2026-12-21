@@ -59,13 +59,13 @@ class CollaborativeReconstructor:
         normal_div_thresh: Optional[float] = None,
         checkpoint_path: Optional[str | Path] = None,
     ) -> None:
-        self.cfg = cfg or ModelConfig.bauhinia_4b_spec()
         self.teacher = teacher or TeacherKernelSolver()
-        self.tau_accept = float(tau_accept if tau_accept is not None else self.cfg.tau_accept)
-        self.normal_div_thresh = float(
-            normal_div_thresh if normal_div_thresh is not None else self.cfg.normal_div_thresh
-        )
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
+        default_cuda_dtype = (
+            torch.bfloat16
+            if (self.device == "cuda" and torch.cuda.is_bf16_supported())
+            else (torch.float16 if self.device == "cuda" else torch.float32)
+        )
 
         if student is not None:
             self.student = student
@@ -74,18 +74,24 @@ class CollaborativeReconstructor:
                 checkpoint_path,
                 quantize_4bit=quantize_4bit,
                 device=self.device,
-                dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
+                dtype=default_cuda_dtype,
             )
         else:
+            init_cfg = cfg or ModelConfig.bauhinia_4b_spec()
             self.student = BauhiniaStudentNet.from_config(
-                self.cfg,
+                init_cfg,
                 quantize_4bit=quantize_4bit,
                 device=self.device,
-                dtype=torch.bfloat16 if self.device == "cuda" else torch.float32,
+                dtype=default_cuda_dtype,
             )
+        self.cfg = cfg or getattr(self.student, "cfg", None) or ModelConfig.bauhinia_4b_spec()
+        self.tau_accept = float(tau_accept if tau_accept is not None else self.cfg.tau_accept)
+        self.normal_div_thresh = float(
+            normal_div_thresh if normal_div_thresh is not None else self.cfg.normal_div_thresh
+        )
         self.student.eval()
         if quantize_4bit and hasattr(self.student, "prepare_fast_inference"):
-            self.student.prepare_fast_inference()
+            self.student.prepare_fast_inference(max_blocks=getattr(self.student, "early_exit_layer", None))
 
     def release_fast_inference(self) -> None:
         if hasattr(self.student, "release_fast_inference"):
@@ -150,8 +156,14 @@ class CollaborativeReconstructor:
                 b_ncoords = b_coords6[:, :3]
                 b_wcoords = b_coords6[:, 3:6]
 
-                use_amp_fast = use_amp and not getattr(self.student, "_fast_inference_prepared", False)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp_fast):
+                student_dtype = self.student.feat_proj.weight.dtype
+                amp_dtype = student_dtype if student_dtype in (torch.float16, torch.bfloat16) else torch.bfloat16
+                use_amp_fast = (
+                    use_amp
+                    and student_dtype in (torch.float16, torch.bfloat16)
+                    and not getattr(self.student, "_fast_inference_prepared", False)
+                )
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp_fast):
                     if hasattr(self.student, "forward_early_exit"):
                         out = self.student.forward_early_exit(
                             b_feats.unsqueeze(0), coords=b_ncoords.unsqueeze(0), tau=tau, tau_early=tau_early_eff
@@ -197,8 +209,14 @@ class CollaborativeReconstructor:
                 end = min(m, start + chunk_tokens)
                 feats_t = torch.from_numpy(batch.features[start:end]).unsqueeze(0).to(dev)
                 coords_t = torch.from_numpy(batch.norm_coords[start:end]).unsqueeze(0).to(dev)
-                use_amp_fast = use_amp and not getattr(self.student, "_fast_inference_prepared", False)
-                with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp_fast):
+                student_dtype = self.student.feat_proj.weight.dtype
+                amp_dtype = student_dtype if student_dtype in (torch.float16, torch.bfloat16) else torch.bfloat16
+                use_amp_fast = (
+                    use_amp
+                    and student_dtype in (torch.float16, torch.bfloat16)
+                    and not getattr(self.student, "_fast_inference_prepared", False)
+                )
+                with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp_fast):
                     if hasattr(self.student, "forward_early_exit"):
                         out = self.student.forward_early_exit(
                             feats_t, coords=coords_t, tau=tau, tau_early=tau_early_eff
@@ -309,7 +327,7 @@ class CollaborativeReconstructor:
 
         if mode == "collab" and getattr(self.student, "_is_quantized_int4", False):
             if not getattr(self.student, "_fast_inference_prepared", False) and hasattr(self.student, "prepare_fast_inference"):
-                self.student.prepare_fast_inference()
+                self.student.prepare_fast_inference(max_blocks=getattr(self.student, "early_exit_layer", None))
 
         # Draft phase: collab uses L=8 speculative draft (~910M active params) + Teacher verify on uncertain blocks;
         # student_only uses progressive L=8 -> L=16 -> L=34 self-refinement.
@@ -435,11 +453,14 @@ class CollaborativeReconstructor:
         voxel_pitch: Optional[float] = None,
         max_active_blocks: int = 4096,
         max_tokens: int = 32768,
+        release_cache: bool = False,
     ) -> Dict[str, Any]:
         """Run both teacher_only and collab fairly on identical inputs & equal warmup."""
+        prepared_here = False
         if self.student._is_quantized_int4 and hasattr(self.student, "prepare_fast_inference"):
             if not getattr(self.student, "_fast_inference_prepared", False):
-                self.student.prepare_fast_inference()
+                self.student.prepare_fast_inference(max_blocks=getattr(self.student, "early_exit_layer", None))
+                prepared_here = True
 
         # Equal warmup for BOTH teacher_only and collab before starting either stopwatch
         if len(pts) > 0:
@@ -462,7 +483,7 @@ class CollaborativeReconstructor:
             pts, rgb=rgb, voxel_pitch=voxel_pitch, mode="collab",
             max_active_blocks=max_active_blocks, max_tokens=max_tokens,
         )
-        if self.student._is_quantized_int4 and hasattr(self.student, "release_fast_inference"):
+        if (release_cache or prepared_here) and self.student._is_quantized_int4 and hasattr(self.student, "release_fast_inference"):
             self.student.release_fast_inference()
         measured_speedup = res_teacher.wall_time_s / max(res_collab.wall_time_s, 1e-6)
         sdf_mae = float(np.mean(np.abs(res_collab.sdf - res_teacher.sdf)))

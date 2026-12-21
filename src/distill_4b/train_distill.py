@@ -411,21 +411,29 @@ def distill_step(
     if optimizer is not None:
         optimizer.zero_grad(set_to_none=True)
 
-    use_amp = device.type == "cuda"
-    ctx = torch.amp.autocast("cuda", dtype=torch.bfloat16) if use_amp else torch.no_grad()
+    student_dtype = student.feat_proj.weight.dtype
+    amp_dtype = (
+        student_dtype
+        if student_dtype in (torch.float16, torch.bfloat16)
+        else (torch.bfloat16 if (device.type == "cuda" and torch.cuda.is_bf16_supported()) else torch.float16)
+    )
+    use_amp = device.type == "cuda" and student_dtype in (torch.float16, torch.bfloat16)
     if optimizer is not None:
-        with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+        scaler = torch.amp.GradScaler("cuda", enabled=(use_amp and amp_dtype == torch.float16))
+        with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
             preds = student(feats_t, coords=coords_t, tau=tau)
             loss, stats = compute_distill_losses(preds, targets, tau=tau, weights=weights)
-        loss.backward()
+        scaler.scale(loss).backward()
         if grad_clip > 0:
+            scaler.unscale_(optimizer)
             torch.nn.utils.clip_grad_norm_(
                 [p for p in student.parameters() if p.requires_grad], grad_clip
             )
-        optimizer.step()
+        scaler.step(optimizer)
+        scaler.update()
     else:
         with torch.no_grad():
-            with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+            with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=use_amp):
                 preds = student(feats_t, coords=coords_t, tau=tau)
                 _, stats = compute_distill_losses(preds, targets, tau=tau, weights=weights)
     return stats
@@ -551,7 +559,9 @@ def _calibrate_confidence_heads(
                         sel = np.arange(len(f_np))
                     feats_t = torch.from_numpy(f_np[sel]).unsqueeze(0).to(device)
                     coords_t = torch.from_numpy(c_np[sel]).unsqueeze(0).to(device)
-                    with torch.amp.autocast("cuda", dtype=torch.bfloat16, enabled=use_amp):
+                    student_dtype = student.feat_proj.weight.dtype
+                    amp_dtype = student_dtype if student_dtype in (torch.float16, torch.bfloat16) else torch.bfloat16
+                    with torch.amp.autocast("cuda", dtype=amp_dtype, enabled=(use_amp and student_dtype in (torch.float16, torch.bfloat16))):
                         if use_early:
                             out = student.forward_early_exit(feats_t, coords=coords_t, tau=step_tau, tau_early=0.0)
                         else:
@@ -827,7 +837,7 @@ def run_distillation(
         stats["step"] = step
         history.append(stats)
 
-    # Post-training Platt/logistic confidence calibration on held-out rotated multi-dataset blocks
+    # Post-training Platt/logistic confidence calibration on rotated multi-dataset block pools
     blk_val_pools = [(b, t, st) for (b, t, st) in pools if b.features.shape[0] == b.num_blocks and b.num_blocks >= 8]
     calib_stats = _calibrate_confidence_heads(student, blk_val_pools, dev, rng) if blk_val_pools else {}
 
